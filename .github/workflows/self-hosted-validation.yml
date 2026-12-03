@@ -19,11 +19,7 @@ concurrency:
 jobs:
   validate:
     name: Self-hosted validation
-    runs-on:
-      - self-hosted
-      - macOS
-      - ARM64
-      - decisionlock-core
+    runs-on: macos-15
     timeout-minutes: 20
     if: >-
       github.actor == 'TensorScholar' &&
@@ -158,7 +154,7 @@ jobs:
             CONFIRMATORY_PREFLIGHT_STATUS="NOT_RUN (research-branch-only gate)"
           fi
           cat <<EOF > evidence/self-hosted-evidence.md
-          # Self-Hosted CI Execution Evidence
+          # CI Execution Evidence
 
           - **Event Type**: ${{ github.event_name }}
           - **Commit SHA**: ${{ github.sha }}
@@ -174,14 +170,14 @@ jobs:
           - **DecisionLock Gate**: PASS
 
           \`\`\`text
-          CI_EXECUTION_CLASS=self-hosted
-          HOSTED_CI_REPLACED=true
-          HOSTED_CI_REPLACED_MEANING=primary validation path since PR #30; hosted ci.yml/codeql.yml/security.yml are workflow_dispatch-only
+          CI_EXECUTION_CLASS=github-hosted
+          RUNNER_IMAGE=macos-15
+          HOSTED_CI_REPLACED=false
+          HOSTED_CI_REPLACED_MEANING=this workflow now runs on GitHub-hosted macos-15; ci.yml/codeql.yml/security.yml remain workflow_dispatch-only
           HOSTED_CI_GREEN_ON_THIS_REF=false
           CROSS_PLATFORM_MATRIX=false
           TRUST_SCOPE=trusted-owner-same-repository-only
-          RUNNER_PERSISTENCE=persistent
-          SELF_HOSTED_RUNNER_GENERAL_PR_SAFE=false
+          RUNNER_PERSISTENCE=ephemeral
           \`\`\`
           EOF
 
