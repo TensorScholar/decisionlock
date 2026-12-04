@@ -110,4 +110,4 @@ python examples/harness/run_demo.py
 
 The runtime boundary is single-host, multi-process local SQLite covering traffic routed through protected adapters. Single-use dispatch admission is not exactly-once external execution; static environment secrets cannot be attenuated into narrower provider tokens (no native token minting or upstream revocation); and independent penetration testing, soak testing, and production pilots have not been conducted. A preregistered comparative study recorded zero integrity violations in both guarded and baseline arms (with higher latency overhead when guarded), so this repo makes no empirical claim of outperforming a competent baseline—read the [study adjudication](docs/research/FREEZE_V2_RESULT_ADJUDICATION.md) before citing it comparatively.
 
-Part of the [TensorScholar](https://github.com/TensorScholar) stack. Licensed under [MIT](LICENSE).
+Licensed under [MIT](LICENSE).
