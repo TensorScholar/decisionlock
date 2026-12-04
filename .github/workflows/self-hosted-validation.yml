@@ -73,8 +73,20 @@ jobs:
         run: |
           set -euo pipefail
           python -m pip install --upgrade pip==26.2.1
-          python -m pip install -c requirements/confirmatory-runtime-lock.txt -e '.[http]'
-          python -m pip install -c requirements/confirmatory-runtime-lock.txt -r requirements/validation.txt
+
+          # Product validation uses the release constraints. The confirmatory
+          # runtime lock is a frozen research artifact: it pinned certifi to a
+          # version with a known advisory (PYSEC-2026-4320), and updating it
+          # would invalidate CONFIRMATORY_RUNTIME_IDENTITY.json. Use it only on
+          # the research ref where the frozen preflight actually runs.
+          CONSTRAINTS=requirements/runtime-validated.txt
+          if [ "${GITHUB_HEAD_REF:-}" = "research/authorization-lineage-experiment-v1" ] ||
+             [ "${GITHUB_REF:-}" = "refs/heads/research/authorization-lineage-experiment-v1" ]; then
+            CONSTRAINTS=requirements/confirmatory-runtime-lock.txt
+          fi
+
+          python -m pip install -c "$CONSTRAINTS" -e '.[http]'
+          python -m pip install -c "$CONSTRAINTS" -r requirements/validation.txt
           python -m pip check
 
       # Scoped to the research branch ONLY. Do not widen this.
