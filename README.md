@@ -1,7 +1,7 @@
 <h1 align="center">decisionlock</h1>
 
 <p align="center">
-  <strong>Decision-bound credential ceilings and execution evidence for high-stakes MCP calls.</strong>
+  <strong>Stop double-refunds and over-scoped credentials on side-effecting MCP calls.</strong>
 </p>
 
 <p align="center">
@@ -10,7 +10,67 @@
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-64748b"></a>
 </p>
 
-A provider can commit a refund and lose the response. A blind second attempt can repeat the external effect, while an audit log alone cannot prove which action was authorized. DecisionLock revalidates the live action against a signed decision, binds credential authority to that decision, admits the dispatch once, and keeps an ambiguous outcome at `UNKNOWN` until provider-specific reconciliation supplies evidence.
+An MCP tool issues a refund, the provider commits it, and the response drops mid-flight. A blind retry pays the refund twice—and a broad, ambient API key lets any mutated argument ride along.
+
+### Why not an MCP gateway or idempotency keys?
+
+A policy gateway decides *which tools* an agent may call before dispatch. It does not stop an agent from reusing a broad secret it already holds, detect argument drift between authorization and execution, or tell you whether a timed-out refund actually committed.
+
+**DecisionLock** closes that execution gap: every live call is re-checked against an Ed25519-signed decision digest and credential ceiling, admitted once via a single-use nonce, and held at `UNKNOWN` on transport loss until provider reconciliation confirms what happened.
+
+## Quickstart
+
+Run the built-in local demo straight from PyPI—no repo clone or API key needed:
+
+```bash
+python -m pip install decisionlock
+decisionlock demo
+cat .decisionlock/demo/results.json
+decisionlock evidence-verify .decisionlock/demo/evidence
+```
+
+```text
+Created meeting-ready demo at .decisionlock/demo
+{
+  "happy_path": "authorized",
+  "argument_mutation": "execution.arguments_digest_mismatch",
+  "excessive_scope": "credential.scope_exceeds_decision",
+  "replay": "decision_receipt.replayed",
+  "audit": [true, 7, "...", null]
+}
+{
+  "ok": true,
+  "checked_artifacts": 4,
+  "signature_verified": false
+}
+```
+
+### Full Streamable HTTP & lost-response refund harness
+
+To exercise `decisionlock-mcp-http` and `decisionlock-reconcile-worker` end-to-end against a local fake provider (kept in `examples/harness/`, not packaged in the wheel):
+
+```bash
+git clone https://github.com/TensorScholar/decisionlock.git
+cd decisionlock
+python -m pip install 'decisionlock[http]'
+python examples/harness/run_demo.py
+```
+
+```text
+== A. Argument mutation is blocked
+   PASS tampered amount refused with execution.arguments_digest_mismatch ...
+== Credential handling
+   PASS secret never written to any durable sqlite state
+== E. Ambiguous effect stays UNKNOWN and is not retried
+   PASS gateway refuses to guess (code -32004, retry_safe false) ...
+== F. Reconcile-before-retry via the provider status tool
+   PASS resolution is confirmed_succeeded at PROVIDER_VERIFIED trust ...
+   PASS reconciliation did not redispatch -- still exactly 2 refunds -- 2
+== Summary
+   passed: 28   failed: 0
+```
+
+## How a protected call executes
 
 <p align="center">
   <picture>
@@ -20,83 +80,34 @@ A provider can commit a refund and lose the response. A blind second attempt can
   </picture>
 </p>
 
-## Run the protected HTTP happy path
+1. **Normalize & sign** — Protected adapters bind the tool schema, hash the canonical intent, and mint a default-deny Ed25519 receipt carrying the digest, expiry window, and optional credential ceiling.
+2. **Resolve secrets late** — `decisionlock-mcp-http` persists the external-effect binding first, then reads the configured environment secret immediately before upstream dispatch so secrets never hit SQLite.
+3. **Admit once** — The executor re-evaluates policy, recomputes the live digest, checks the grant, and atomically claims the single-use nonce.
+4. **Reconcile instead of guessing** — Ambiguous transport failures stay `UNKNOWN` and never auto-retry; trusted provider-status adapters resolve them under durable leases and fencing, emitting offline-verifiable evidence bundles.
 
-The harness is shipped in the source tree, not the wheel. Install the published package with its HTTP extra, then run the harness from a checkout:
+## CLI surfaces
 
-```bash
-git clone https://github.com/TensorScholar/decisionlock.git
-cd decisionlock
-python -m pip install 'decisionlock[http]'
-python examples/harness/run_demo.py
-```
-
-Selected lines from the actual run (ANSI colors omitted):
-
-```text
-PASS secret never written to any durable sqlite state
-PASS gateway refuses to guess (code -32004, retry_safe false)
-PASS resolution is confirmed_succeeded at PROVIDER_VERIFIED trust
-passed: 28   failed: 0
-```
-
-The driver exercises the real `decisionlock`, `decisionlock-mcp-http`, and reconciliation entrypoints against a local fake provider. It covers argument mutation, receipt replay, an authorized side effect, evidence tampering, a committed refund with a lost response, and reconciliation without redispatch. Generated demo fixtures also use a mock credential broker; this is not a real payment-provider integration.
-
-The fake provider confirms from its own ledger. That is not an external attestation, certification, benchmark, penetration test, or production pilot. See the [harness contract](examples/harness/README.md).
-
-## What the protected path enforces
-
-| Mechanism | Implemented behavior |
+| Command | Role |
 | --- | --- |
-| Normalized intent | Protected adapters bind the tool schema and canonicalize the proposed action before policy evaluation. |
-| Signed decision | Default-deny Policy v2 issues an Ed25519-signed receipt containing the intent digest, validity window, and optional credential ceiling. |
-| Late credential resolution | The production HTTP path persists the external-effect binding, then reads the configured environment secret immediately before upstream dispatch. |
-| Execution admission | The executor re-evaluates policy, recomputes the live intent digest, validates the grant, and atomically claims the single-use nonce before dispatch. |
-| Ambiguous effects | Outcomes become `SUCCEEDED`, `FAILED`, or `UNKNOWN`; `UNKNOWN` remains unresolved until a trusted reconciler appends evidence. |
-| Portable evidence | Signed bundles and attestations integrity-protect the supplied authorization and observation artifacts for offline verification. |
-
-Single-use dispatch admission is not exactly-once external execution. Reconciliation does not automatically redispatch, and evidence verification does not independently prove provider business truth.
-
-## CLI and execution surfaces
-
-| Surface | Purpose and boundary |
-| --- | --- |
-| `decisionlock explain` / `simulate` | Inspect or evaluate policy without issuing authority or executing a provider call. |
-| `decisionlock authorize` | Issue a signed decision receipt; does not dispatch the action. |
-| `decisionlock init` / `demo` | Create local fixtures, keys, policy, and state for evaluation. |
-| `decisionlock-mcp-http` | Canonical protected Streamable HTTP path for credential ceilings, durable effect binding, and environment-backed secrets. |
-| `decisionlock mcp-proxy-v2` | Protected stdio for calls **without** a credential ceiling; credential-bound calls are rejected. |
-| `decisionlock verify-execution` | Preflight only: does not execute, consume the nonce, or provide replay protection. |
-| `decisionlock evidence-build` / `evidence-verify` | Build and verify portable evidence; use signature verification when that assurance is required. |
-| `decisionlock-reconcile` / `decisionlock-reconcile-worker` | Reconcile through trusted provider-status adapters with durable leases and fencing; never auto-redispatch. |
-| `decisionlock reconcile-execution` | Reconcile local evidence; file-supplied input cannot assert provider-verified or confirmed terminal outcomes. |
-| `decisionlock mcp-posture` | Detect bypass routes in supplied configuration files, not hidden routes elsewhere. |
-
-Use `COMMAND --help` for each command’s exact options.
-
-## Research status: retain the negative result
-
-The preregistered Freeze v2 experiment did **not** validate DecisionLock’s differentiation thesis:
-
-```text
-RESEARCH_CLAIM                                = NOT_VALIDATED
-DECISIONLOCK_SPECIFIC_DIFFERENTIATION_THESIS = FALSIFIED_WITHIN_PROTOCOL
-```
-
-Within that protocol, both arms recorded zero primary violations across 3,600 retained trials each, and the measured slot-hold ratio favored the no-guard baseline. This does not establish universal equivalence, system unsafety, real-provider behavior, or production conclusions. It does mean the repository provides no evidence of superior integrity outcomes over a competent baseline.
-
-Read the [adjudication](docs/research/FREEZE_V2_RESULT_ADJUDICATION.md) before using the design as comparative evidence.
-
-## Scope and validation
-
-`v0.2.0rc4` is an engineering-validated release candidate, not a production-certified release. The current [green validation run](https://github.com/TensorScholar/decisionlock/actions/runs/47242790980) covers `make check`, dependency audit, and the MCP security gate on GitHub-hosted macOS with Python 3.12. It is one configuration, not a cross-platform or multi-Python matrix.
-
-The correctness boundary is single-host, multi-process local SQLite. Only traffic routed through protected adapters is covered. A static environment secret cannot be attenuated; narrower authority requires a narrower configured secret. Provider-native token minting, upstream revocation, memory zeroization, independent penetration testing, long-duration soak testing, and controlled production-pilot evidence are not established.
-
-See [limitations](docs/limitations.md), the [credential contract](docs/credential-contract.md), and [project status](docs/project-status.md).
+| `decisionlock init` / `demo` | Create local keys, policy, fixtures, and state (`--help` for flags). |
+| `decisionlock explain` / `simulate` | Evaluate Policy v2 without minting authority or calling a provider. |
+| `decisionlock authorize` | Issue a signed decision receipt (does not dispatch). |
+| `decisionlock-mcp-http` | Protected Streamable HTTP proxy for credential ceilings, effect binding, and env-backed secrets. |
+| `decisionlock mcp-proxy-v2` | Protected stdio proxy for calls without credential ceilings. |
+| `decisionlock verify-execution` | Preflight validation only (does not execute or consume the nonce). |
+| `decisionlock evidence-build` / `evidence-verify` | Build and verify portable evidence bundles offline. |
+| `decisionlock-reconcile` / `decisionlock-reconcile-worker` | Reconcile `UNKNOWN` calls via provider-status adapters with leases and fencing. |
+| `decisionlock reconcile-execution` | Reconcile local evidence files (cannot assert provider-verified terminal outcomes). |
+| `decisionlock mcp-posture` | Scan supplied MCP config files for unguarded bypass routes. |
 
 ## Documentation
 
-[Architecture](docs/architecture.md) · [Product boundary](docs/product-boundary.md) · [Scenarios](docs/scenarios.md) · [Deployment](docs/production-deployment.md) · [Research record](docs/research/FREEZE_V2_RESULT_ADJUDICATION.md)
+[Architecture](docs/architecture.md) · [FAQ](docs/FAQ.md) · [Product boundary](docs/product-boundary.md) · [Credential contract](docs/credential-contract.md) · [Deployment](docs/production-deployment.md) · [Limitations](docs/limitations.md) · [Project status](docs/project-status.md)
 
-Part of the [TensorScholar](https://github.com/TensorScholar) deterministic governance stack. Licensed under [MIT](LICENSE).
+## Current Scope
+
+`v0.2.0rc4` is an engineering-validated release candidate, not a production-certified release; automated validation currently covers a single self-hosted macOS / Python 3.12 configuration (see [project status](docs/project-status.md)).
+
+The runtime boundary is single-host, multi-process local SQLite covering traffic routed through protected adapters. Single-use dispatch admission is not exactly-once external execution; static environment secrets cannot be attenuated into narrower provider tokens (no native token minting or upstream revocation); and independent penetration testing, soak testing, and production pilots have not been conducted. A preregistered comparative study recorded zero integrity violations in both guarded and baseline arms (with higher latency overhead when guarded), so this repo makes no empirical claim of outperforming a competent baseline—read the [study adjudication](docs/research/FREEZE_V2_RESULT_ADJUDICATION.md) before citing it comparatively.
+
+Part of the [TensorScholar](https://github.com/TensorScholar) stack. Licensed under [MIT](LICENSE).
