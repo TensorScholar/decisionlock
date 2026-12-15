@@ -1,11 +1,8 @@
 # decisionlock
 
-Default-deny MCP execution guard and reconciliation proxy enforcing Ed25519 decision receipts,
-canonical argument-digest checks at dispatch, and single-use SQLite nonces that block replays.
-Bounds secret exposure via credential ceilings with late environment-secret resolution (never
-persisted to SQLite) and resolves `UNKNOWN` transport drops via lease-fenced provider reconciliation.
+DecisionLock is a default-deny MCP execution proxy that checks Ed25519 receipts, canonical argument digests, and single-use SQLite nonces before dispatching an agent tool call. It resolves environment secrets late at dispatch (never writing them to SQLite) and uses lease-fenced reconciliation to resolve `UNKNOWN` transport drops without duplicate side effects.
 
-Case study: https://muhammad-atashi.pages.dev/work/decisionlock · Release: `v0.2.0rc4` (MIT · Python 3.11+ · PyPI `decisionlock`)
+Case study: https://muhammad-atashi.pages.dev/work/decisionlock | Release: `v0.2.0rc4` (MIT, Python 3.11+, PyPI `decisionlock`)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/execution-guard-dark.svg">
@@ -21,21 +18,12 @@ make check
 # Local demo + bundle verify: decisionlock demo && decisionlock evidence-verify .decisionlock/demo/evidence
 ```
 
-## Measured & Boundaries
+## Benchmarks & Scope
 
-- **Validation suite (`make check`):** `ruff`, `mypy --strict` (105 source files), `coverage` (82%),
-  23 JSON schemas, and architecture/secret/security/release-metadata checks pass with
-  `865 passed, 3 skipped` locally (`839 passed, 3 skipped` on pinned `7a9131f` CI baseline).
-- **Synthetic overhead benchmark:** Local single-process temporary SQLite WAL benchmark (5,000 runs,
-  `benchmarks/benchmark-results.json`) records `0.118 ms` median Policy v2 overhead (`0.147 ms` p95)
-  and `0.146 ms` median Ed25519 receipt verification.
-- **Not claimed:** Production certification, independent security/penetration review, soak testing,
-  or empirical superiority over a competent baseline (preregistered study recorded zero integrity
-  violations in both arms; see `docs/research/FREEZE_V2_RESULT_ADJUDICATION.md`).
-- **Scope limit:** Single-host, multi-process local SQLite covering traffic routed through protected
-  MCP adapters (`decisionlock-mcp-http`, `decisionlock mcp-proxy-v2`); single-use admission is not
-  exactly-once external execution; static env secrets cannot be attenuated/revoked upstream; not an
-  IdP, vault, SIEM, or general sandbox.
+- **Test and static checks (`make check`):** `ruff`, `mypy --strict` (105 source files), `coverage` (82%), 23 JSON schemas, and security/release checks pass with `865 passed, 3 skipped` locally (`839 passed, 3 skipped` on pinned `7a9131f` CI baseline).
+- **Local WAL overhead (`benchmarks/benchmark-results.json`):** Single-process temporary SQLite WAL benchmark across 5,000 runs measures `0.118 ms` median Policy v2 overhead (`0.147 ms` p95) and `0.146 ms` median Ed25519 receipt verification.
+
+Limits: DecisionLock runs on single-host, multi-process SQLite and only governs traffic routed through its MCP adapters (`decisionlock-mcp-http`, `decisionlock mcp-proxy-v2`). Single-use admission is not exactly-once external execution, static env secrets cannot be attenuated or revoked upstream, and it is not an IdP, vault, SIEM, or general sandbox. Production certification, third-party penetration testing, soak testing, and outperforming a competent baseline are not claimed (both arms recorded zero integrity violations in the preregistered study; see `docs/research/FREEZE_V2_RESULT_ADJUDICATION.md`).
 
 ## Layout
 
@@ -47,4 +35,4 @@ schemas/ · benchmarks/      # 23 generated JSON schemas and local WAL Policy v2
 tests/ · scripts/           # Test suites (865 passed, 3 skipped), schema and static security checks
 ```
 
-License: [MIT](LICENSE) · Docs: [architecture](docs/architecture.md) · [limitations](docs/limitations.md) · [project status](docs/project-status.md)
+License: [MIT](LICENSE) | Docs: [architecture](docs/architecture.md) · [limitations](docs/limitations.md) · [project status](docs/project-status.md)
