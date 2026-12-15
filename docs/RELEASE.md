@@ -2,6 +2,13 @@
 
 DecisionLock is pre-1.0. A release candidate is promotable only when the exact Git commit passes the mandatory CI/Security/CodeQL gates and the generated artifacts can be independently verified.
 
+## Tag provenance for v0.2.0rc4
+
+The `v0.2.0rc4` tag was cut 2026-10-02 from the pre-rename AgentGuard tree (its `pyproject.toml`
+declares `name = "agentguard"`); the rename commit `7a9131f` landed 2026-11-15 and the tag was not
+re-cut, so the tagged artifact predates the DecisionLock rename and should be read as an AgentGuard
+snapshot of this release line.
+
 ## Preconditions
 
 - The release branch points at the intended exact commit and no uncommitted/local-only content is part of the release decision.

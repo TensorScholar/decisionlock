@@ -19,7 +19,7 @@ long-duration soak test, no controlled production pilot, and no green hosted CI 
 | 0 | Stabilization and honesty | Complete. Research outcome published, v1 policy default closed, preflight rename, research code excluded from the distribution, CI/CodeQL corrected, Dependabot and build-backend hash pinning, ADR supersession recorded. |
 | 1 | Product wedge | Complete. Thesis narrowed to four mechanisms, six non-goals stated first, happy path collapsed to four steps, advanced surfaces demoted from primary docs without removing code. |
 | 2 | Practical MVP of the wedge | Complete. Five happy-path gaps fixed, runnable harness demo, credential failure codes surfaced, clean CLI error reporting. |
-| 3 | Packaging and positioning | In progress. Version cut to `0.2.0rc4` so the Phase 0–2 work is pinnable; external evaluation path, collaboration brief, and FAQ. |
+| 3 | Packaging and positioning | Complete. Version cut to `0.2.0rc4` so the Phase 0–2 work is pinnable; external evaluation path, collaboration brief, and FAQ shipped. |
 
 `0.2.0rc4` is the release candidate that contains Phases 0–2. Before it, `0.2.0rc3` was the current
 version and contained none of them, so `0.2.0rc3` and `0.2.0rc4` are **not** interchangeable.

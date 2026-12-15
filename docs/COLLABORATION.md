@@ -1,7 +1,7 @@
 # Collaboration brief
 
-For a first conversation. Written to be read in five minutes and to be honest enough that you can
-decide whether a second one is worth your time.
+A five-minute summary of the project's problem, mechanisms, and current state, written to be honest
+enough that a reader can decide quickly whether it fits their needs.
 
 ## The problem, in seven lines
 

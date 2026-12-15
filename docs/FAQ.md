@@ -1,6 +1,6 @@
-# FAQ and talking points
+# FAQ
 
-For a first call. Every answer here is also stated in the README or
+Reference answers to recurring questions. Every answer here is also stated in the README or
 [Limitations](limitations.md); this page is the short form, kept together because these are the
 questions that actually come up.
 

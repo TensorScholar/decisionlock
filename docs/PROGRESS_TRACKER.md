@@ -366,7 +366,7 @@ Decisions recorded:
 - **Cut `0.2.0rc4`.** Phases 0–2 were verified but sat under an "Unreleased" heading above the
   shipped `0.2.0rc3`, so an installed artifact contained all the Phase 0–2 code while advertising a
   version number that previously meant a different tree. Two people pinning `0.2.0rc3` could have
-  received different code, which contradicts `release-process.md`'s own rule that releases are
+  received different code, which contradicts `RELEASE.md`'s own rule that releases are
   evidence-bound to an exact commit. `0.2.0rc4` is the release candidate that contains Phases 0–2, and
   the two versions are not interchangeable. Version metadata, CITATION, and the changelog heading are
   updated together; `check_release_metadata.py` enforces the match.

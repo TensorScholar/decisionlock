@@ -1,4 +1,4 @@
-# Toolchain used to validate the v0.2.0rc2 release candidate.
+# Pinned validation toolchain installed by the CI validation workflows.
 build==1.5.0
 coverage==7.15.2
 jsonschema==4.26.0

@@ -1,6 +1,26 @@
 # Changelog
 
+## Unreleased
+
+Maintenance on `main` after the 0.2.0rc4 evidence line; not a release.
+
+- The rename is finalized in the working tree: package, CLI entry points, URLs, and docs are
+  DecisionLock on `main`, while the `v0.2.0rc4` tag still points at the pre-rename AgentGuard tree
+  (see the tag provenance note in the 0.2.0rc4 entry below).
+- CI was migrated to a GitHub-hosted `macos-15` runner (commit `b11f903`), replacing the self-hosted
+  `agentguard-mac-arm64` runner that produced the 0.2.0rc4 validation evidence, and product
+  validation was decoupled from the frozen research lock (commit `2963172`).
+- Governance and documentation maintenance from the December 2026 docs audit: consolidated release
+  documentation, stale-note corrections, outreach-phrasing cleanup, and removal of orphaned assets.
+
 ## 0.2.0rc4
+
+Released 2026-10-02 (tag `v0.2.0rc4`).
+
+Tag provenance: the `v0.2.0rc4` tag was cut 2026-10-02 from the pre-rename AgentGuard tree (that
+tree's `pyproject.toml` declares `name = "agentguard"`). The rename commit `7a9131f` landed
+2026-11-15, after the tag, and the tag was not re-cut, so the tagged artifact predates the rename
+described below. Everything in this entry describes the post-rename state of `main`.
 
 ### Rename: AgentGuard -> DecisionLock
 
@@ -61,7 +81,7 @@ certified; no independent review, soak test, or pilot; and no green hosted CI ru
 
 The release remains a release candidate: engineering validated on a single host, not production
 certified, and with no green hosted CI run yet (`AG-CI-001`). Phase 0 was stabilization and honesty,
-Phase 1 defined the product wedge, Phase 2 made it demable end to end.
+Phase 1 defined the product wedge, Phase 2 made it demo-able end to end.
 
 ### Phase 2 - practical MVP of the wedge
 

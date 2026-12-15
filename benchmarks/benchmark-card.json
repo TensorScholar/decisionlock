@@ -3,7 +3,7 @@
   "project": "decisionlock",
   "version": "0.2.0rc2",
   "benchmark_target_version": "0.2.0rc2",
-  "measurement_scope": "historical synthetic measurement recorded for 0.2.0rc2; not a 0.2.0rc3 result",
+  "measurement_scope": "historical synthetic measurement recorded during the 0.2.0rc2-era benchmark run; the recorded numbers are not 0.2.0rc3 or 0.2.0rc4 results (the current package version is 0.2.0rc4)",
   "benchmark_type": "synthetic-local",
   "measures": [
     "deterministic Policy v2 evaluation",
